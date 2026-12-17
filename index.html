@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>مسح الحضور | أكاديمية السباحة</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        @media (prefers-reduced-motion: no-preference) {
+            .pop { animation: pop .3s cubic-bezier(.2,.9,.3,1.2); }
+            @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+        }
+    </style>
+</head>
+<body class="hero text-white min-h-screen">
+
+    <!-- تسجيل الدخول -->
+    <section id="loginView" class="min-h-screen flex items-center justify-center px-4">
+        <form id="loginForm" class="pop w-full max-w-sm bg-slate-800 border border-slate-700 rounded-3xl p-8 shadow-2xl">
+            <h1 class="text-3xl font-black mb-1 text-white">مسح الحضور</h1>
+            <p class="text-slate-400 text-sm mb-6">للموظفين فقط.</p>
+            <label class="block text-sm text-slate-300 mb-1">البريد الإلكتروني</label>
+            <input id="email" type="email" dir="ltr" required class="w-full mb-4 bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <label class="block text-sm text-slate-300 mb-1">كلمة السر</label>
+            <input id="password" type="password" dir="ltr" required class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <div id="captchaBox" class="mb-4 flex justify-center"></div>
+            <p id="loginErr" class="hidden text-sm text-red-400 mb-3"></p>
+            <button class="btn-coral w-full py-3 disabled:opacity-60">دخول</button>
+        </form>
+    </section>
+
+    <!-- شاشة المسح -->
+    <section id="appView" class="hidden">
+        <header class="relative overflow-hidden border-b border-slate-700/60 bg-slate-900/40 backdrop-blur">
+            <div class="lanes"></div>
+            <div class="relative max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center text-xl">🏊</span>
+                    <div>
+                        <h1 class="text-lg font-black leading-tight">مسح الحضور</h1>
+                        <p id="who" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <button id="logoutBtn" class="text-red-400 border border-red-500/70 px-4 py-1.5 rounded-full text-sm font-bold hover:bg-red-900/30">خروج</button>
+            </div>
+        </header>
+        <main class="max-w-md mx-auto px-4 py-6">
+            <div id="scanView"></div>
+        </main>
+    </section>
+
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script src="app.js"></script>
+    <script src="scan.js"></script>
+    <script>boot();</script>
+</body>
+</html>
