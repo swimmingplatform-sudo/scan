@@ -4,12 +4,12 @@
 // ==========================================================
 const SUPABASE_URL = 'https://rtoxvtyixqmgsyjqwiqf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_LJeF9wcjvYQMMGVIOIJjSQ_2nDjZ5zX'; // مفتاح عام فقط. لا تحط service_role هنا أبداً
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'swim-scan-auth' } });   // مفتاح جلسة خاص بموقع المسح
 
 // ---------- الحماية من البوتات (Cloudflare Turnstile) ----------
 // حط هنا الـ Site Key من Cloudflare (مفتاح عام، مش سر). فاضي = الحماية مقفولة في الصفحة دي.
 // الـ Secret Key مكانه Supabase بس: Authentication > Attack Protection. متحطوش هنا ولا تبعتوه لحد.
-const TURNSTILE_SITE_KEY = '0x4AAAAAAGzxig4APOxq5cPK';
+const TURNSTILE_SITE_KEY = '';
 const CAPTCHA_ON = !!TURNSTILE_SITE_KEY;
 let captchaWidget = null;
 function initCaptcha(id) {
@@ -52,10 +52,43 @@ $('loginForm').addEventListener('submit', async e => {
         resetCaptcha();
         return loginError(error.status === 429 ? 'محاولات كتير. استنى شوية.' : isCaptchaError(error) ? CAPTCHA_MSG : 'البريد أو كلمة السر غير صحيحة.');
     }
+    try { await db.auth.signOut({ scope: 'others' }); } catch (_) { /* مش مهم */ }   // أي جلسة تانية للحساب بتتقفل
     boot();
 });
 function loginError(msg) { $('loginErr').textContent = msg; $('loginErr').classList.remove('hidden'); }
-$('logoutBtn').onclick = async () => { await db.auth.signOut(); location.reload(); };
+$('logoutBtn').onclick = async () => { window.__loggingOut = true; await db.auth.signOut(); location.reload(); };
+// ---------- حساب واحد = جهاز واحد: لو الحساب اتفتح من مكان تاني، هنا بيتسجّل خروج لوحده ----------
+// عند الدخول بنقفل كل الجلسات التانية (signOut scope=others)، وهنا بنسأل السيرفر كل 20 ثانية لو جلستنا لسه شغّالة.
+let sessionWatchTimer = null;
+function startSessionWatch(viewId) {
+    if (sessionWatchTimer) return;
+    const visible = () => !$(viewId).classList.contains('hidden');
+    const kicked = async () => {
+        if (!visible() || window.__loggingOut) return;
+        clearInterval(sessionWatchTimer);
+        try { sessionStorage.setItem('kickedMsg', '1'); } catch (_) {}
+        try { await db.auth.signOut({ scope: 'local' }); } catch (_) {}
+        location.reload();
+    };
+    const check = async () => {
+        if (!visible() || window.__loggingOut) return;
+        const { data, error } = await db.rpc('my_session_alive');
+        if (!error) { if (data === false) kicked(); return; }
+        // الدالة مش موجودة (step20 ما اتنفذش) أو مشكلة شبكة: نتأكد من الجلسة نفسها
+        const { error: uErr } = await db.auth.getUser();
+        if (uErr && uErr.name !== 'AuthRetryableFetchError' && [400, 401, 403].includes(uErr.status)) kicked();
+    };
+    sessionWatchTimer = setInterval(check, 20000);
+    setTimeout(check, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+    db.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') kicked(); });
+}
+if (sessionStorage.getItem('kickedMsg')) {
+    sessionStorage.removeItem('kickedMsg');
+    loginError('اتسجّل خروجك لأن حسابك اتفتح من جهاز تاني.');
+}
+
 
 async function boot() {
     const { data: { session } } = await db.auth.getSession();
@@ -76,11 +109,19 @@ async function boot() {
         await db.auth.signOut();
         return loginError('الحساب موقوف. تواصل مع الإدارة.');
     }
-    const { data: mustChange } = await db.rpc('my_must_change_password');     // كلمة سر مؤقتة؟
+    // التحقق بخطوتين مش إجباري هنا (الإجباري في موقع الإدارة بس). الماسح العادي مبيتطلبش منه حاجة.
+    // لو الحساب مربوط بتطبيق من الإدارة (مؤسس/نائب/مشرف عام) لازم الرمز، لأن السيرفر بيفرضه على الحساب كله.
+    if (!(await mfaGate({ required: false }))) {
+        await db.auth.signOut();
+        return loginError('تعذر إكمال التحقق بخطوتين. حاول تدخل تاني.');
+    }
+    const { data: mustChange, error: mcErr } = await db.rpc('my_must_change_password');
+    if (mcErr) console.error('my_must_change_password error (step14 اتنفذ؟):', mcErr);     // كلمة سر مؤقتة؟
     if (mustChange === true) await forcePasswordChange();
 
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
+    startSessionWatch('appView');
     $('who').textContent = `${staff.name} • ${ROLE_AR[staff.role] || staff.role}`;
     if (window.initScan) initScan();
 }
@@ -92,8 +133,8 @@ function eyeWrap(input, margin) {
     const wrap = mk('div', 'relative ' + (margin || ''));
     if (input.parentNode) input.parentNode.insertBefore(wrap, input);
     wrap.append(input);
-    input.classList.add('pr-11');
-    const b = Object.assign(mk('button', 'absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-400 hover:text-white'), { type: 'button' });
+    input.classList.add('pl-12');
+    const b = Object.assign(mk('button', 'absolute inset-y-0 left-0 px-4 text-slate-400 hover:text-sky-400 transition'), { type: 'button' });
     b.setAttribute('aria-label', 'إظهار كلمة السر');
     b.innerHTML = EYE_ON;
     b.onclick = () => {
