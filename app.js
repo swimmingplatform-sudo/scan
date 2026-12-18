@@ -93,7 +93,7 @@ if (sessionStorage.getItem('kickedMsg')) {
 async function boot() {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return;
-    const { data: staff, error: stErr } = await db.from('staff').select('name, role, is_active').eq('id', session.user.id).maybeSingle();
+    const { data: staff, error: stErr } = await db.from('staff').select('name, role, is_active, mfa_required').eq('id', session.user.id).maybeSingle();
     if (stErr || !staff) {
         const mail = session.user.email || '';
         await db.auth.signOut();
@@ -109,9 +109,9 @@ async function boot() {
         await db.auth.signOut();
         return loginError('الحساب موقوف. تواصل مع الإدارة.');
     }
-    // التحقق بخطوتين مش إجباري هنا (الإجباري في موقع الإدارة بس). الماسح العادي مبيتطلبش منه حاجة.
-    // لو الحساب مربوط بتطبيق من الإدارة (مؤسس/نائب/مشرف عام) لازم الرمز، لأن السيرفر بيفرضه على الحساب كله.
-    if (!(await mfaGate({ required: false }))) {
+    // التحقق بخطوتين مش إجباري على كل الماسحين: بيتطلب بس لو الإدارة فعّلته للحساب ده (mfa_required)،
+    // أو لو الحساب مربوط بتطبيق أصلاً (مؤسس/نائب/مشرف عام)، لأن السيرفر بيفرضه على الحساب كله.
+    if (!(await mfaGate({ required: staff.mfa_required === true }))) {
         await db.auth.signOut();
         return loginError('تعذر إكمال التحقق بخطوتين. حاول تدخل تاني.');
     }
