@@ -29,7 +29,7 @@ function addPortalLink() {
 // ---------- الحماية من البوتات (Cloudflare Turnstile) ----------
 // حط هنا الـ Site Key من Cloudflare (مفتاح عام، مش سر). فاضي = الحماية مقفولة في الصفحة دي.
 // الـ Secret Key مكانه Supabase بس: Authentication > Attack Protection. متحطوش هنا ولا تبعتوه لحد.
-const TURNSTILE_SITE_KEY = '';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGzxig4APOxq5cPK';
 const CAPTCHA_ON = !!TURNSTILE_SITE_KEY;
 let captchaWidget = null;
 function initCaptcha(id) {
