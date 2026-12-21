@@ -4,12 +4,32 @@
 // ==========================================================
 const SUPABASE_URL = 'https://rtoxvtyixqmgsyjqwiqf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_LJeF9wcjvYQMMGVIOIJjSQ_2nDjZ5zX'; // مفتاح عام فقط. لا تحط service_role هنا أبداً
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'swim-scan-auth' } });   // مفتاح جلسة خاص بموقع المسح
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'swim-auth' } });   // نفس المفتاح في المواقع التلاتة: دخول واحد يفتح كل حاجة
+// رقم الهاتف أو الإيميل: الموظف بيدخل بأي واحد فيهم. الرقم بيتحوّل لإيميل داخلي (زي حسابات الطلاب).
+const PHONE_EMAIL_DOMAIN = 'students.swimacademy-app.com';
+const toLoginEmail = v => {
+    const t = String(v || '').trim();
+    if (t.includes('@')) return t.toLowerCase();
+    const d = t.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/\D/g, '');
+    return d + '@' + PHONE_EMAIL_DOMAIN;
+};
+// رابط صفحة "منصاتي" (موقع الطلاب). المواقع التلاتة على نفس الدومين، فالرابط نسبي.
+const PORTAL_URL = '../captain.m.abdelkader/portal.html?stay=1';
+function addPortalLink() {
+    const lo = $('logoutBtn');
+    if (!lo || $('portalLink')) return;
+    const a = Object.assign(document.createElement('a'), { id: 'portalLink', href: PORTAL_URL, textContent: 'المنصات' });
+    a.className = 'text-slate-300 border border-slate-600 px-4 py-1.5 rounded-full text-sm font-bold hover:bg-slate-700';
+    const wrap = document.createElement('div'); wrap.className = 'flex items-center gap-2';
+    lo.parentNode.insertBefore(wrap, lo);
+    wrap.append(a, lo);
+}
+
 
 // ---------- الحماية من البوتات (Cloudflare Turnstile) ----------
 // حط هنا الـ Site Key من Cloudflare (مفتاح عام، مش سر). فاضي = الحماية مقفولة في الصفحة دي.
 // الـ Secret Key مكانه Supabase بس: Authentication > Attack Protection. متحطوش هنا ولا تبعتوه لحد.
-const TURNSTILE_SITE_KEY = '0x4AAAAAAGzxig4APOxq5cPK';
+const TURNSTILE_SITE_KEY = '';
 const CAPTCHA_ON = !!TURNSTILE_SITE_KEY;
 let captchaWidget = null;
 function initCaptcha(id) {
@@ -46,7 +66,7 @@ $('loginForm').addEventListener('submit', async e => {
     const captchaToken = captchaTokenOrNull();
     if (CAPTCHA_ON && !captchaToken) return loginError('أكمل التحقق الأمني الأول.');
     const btn = e.target.querySelector('button'); btn.disabled = true;
-    const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value, options: { captchaToken } });
+    const { error } = await db.auth.signInWithPassword({ email: toLoginEmail($('email').value), password: $('password').value, options: { captchaToken } });
     btn.disabled = false;
     if (error) {
         resetCaptcha();
@@ -123,6 +143,7 @@ async function boot() {
     $('appView').classList.remove('hidden');
     startSessionWatch('appView');
     $('who').textContent = `${staff.name} • ${ROLE_AR[staff.role] || staff.role}`;
+    if (['founder', 'deputy', 'general_supervisor'].includes(staff.role)) addPortalLink();     // عنده أكتر من منصة
     if (window.initScan) initScan();
 }
 
