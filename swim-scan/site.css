@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap');
+body { font-family: 'Cairo', sans-serif; background: #081b2e; }
+h1, h2, h3 { font-family: 'Reem Kufi', 'Cairo', sans-serif; letter-spacing: 0; }
+::selection { background: #16bfc2; color: #04111f; }
+
+/* روابط الشريط */
+.nav-link { position: relative; color: #b9ccd8; font-weight: 600; padding: .25rem 0; transition: color .2s; }
+.nav-link::after { content: ''; position: absolute; inset-inline: 0; bottom: -4px; height: 2px; background: #43d6d0;
+  transform: scaleX(0); transition: transform .25s; }
+.nav-link:hover, .nav-link.active { color: #fff; }
+.nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+
+/* الهيرو */
+.hero { background: radial-gradient(60% 50% at 85% 20%, rgba(22,191,194,.28), transparent 70%),
+                    radial-gradient(50% 40% at 10% 90%, rgba(255,112,67,.12), transparent 70%), #081b2e; }
+.lanes { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 78px, rgba(67,214,208,.09) 78px 80px); }
+.bubble { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  border: 2px solid rgba(142,234,230,.45); }
+.wave { position: absolute; left: 0; bottom: -1px; width: 200%; height: 110px; }
+.btn-coral { background: #ff7043; color: #fff; font-weight: 700; border-radius: 9999px; transition: transform .2s, box-shadow .2s, background .2s; }
+.btn-coral:hover { background: #ff8a65; transform: translateY(-3px); box-shadow: 0 12px 28px rgba(255,112,67,.35); }
+.btn-ghost { border: 1.5px solid rgba(142,234,230,.5); color: #8eeae6; font-weight: 700; border-radius: 9999px; transition: background .2s, transform .2s; }
+.btn-ghost:hover { background: rgba(22,191,194,.12); transform: translateY(-3px); }
+
+/* ظهور تدريجي عند التمرير (JS بيضيف .js و .in) */
+.js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.js .reveal.in { opacity: 1; transform: none; }
+.js .reveal:nth-child(2) { transition-delay: .1s; } .js .reveal:nth-child(3) { transition-delay: .2s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave-a { animation: drift 16s linear infinite; } .wave-b { animation: drift 24s linear infinite reverse; }
+  @keyframes drift { to { transform: translateX(-50%); } }
+  .bubble { animation: rise var(--d) ease-in infinite; }
+  @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-105vh); opacity: 0; } }
+  .bob { animation: bob 6s ease-in-out infinite; } @keyframes bob { 50% { transform: translateY(-14px) rotate(-1deg); } }
+  .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 3.4s ease-out infinite; }
+  @keyframes ripple { from { transform: scale(.4); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
+  .arm { transform-box: fill-box; transform-origin: 0% 100%; animation: stroke 2.2s ease-in-out infinite; }
+  @keyframes stroke { 50% { transform: rotate(-26deg); } }
+}
+@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; } }
+
+/* إطار مسح الـ QR */
+.scan-frame { position: relative; }
+.scan-corner { position: absolute; width: 28px; height: 28px; border: 3px solid #43d6d0; border-radius: 6px; pointer-events: none; }
+.scan-corner.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+.scan-corner.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+.scan-corner.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; }
+.scan-corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+.scan-line { position: absolute; left: 12%; right: 12%; top: 12%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #43d6d0, transparent); box-shadow: 0 0 12px #43d6d0;
+  animation: scanline 2.2s ease-in-out infinite alternate; }
+@keyframes scanline { to { top: 86%; } }
+@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
