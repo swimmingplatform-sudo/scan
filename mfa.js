@@ -1,7 +1,7 @@
 // التحقق بخطوتين (TOTP) للموظفين: ربط تطبيق مصادقة (Google/Microsoft Authenticator) وطلب الرمز عند الدخول.
 // بيعتمد على المتغير db (Supabase client) المعرّف في admin.js / app.js. نفس الملف في موقعي الإدارة والمسح.
 // الشاشات بتستخدم style مباشر (مش كلاسات Tailwind) عشان متحتاجش إعادة بناء الـ CSS.
-const MFA_ROLES_REQUIRED = ['founder', 'deputy', 'general_supervisor'];
+const MFA_ROLES_REQUIRED = ['founder'];      // المؤسس إجباري دايماً. باقي الرتب بالعلامة mfa_required (بتتفعّل تلقائي للنائب والمشرف العام وتقدر تلغيها)
 
 function mfaEl(tag, css, text) {
     const n = document.createElement(tag);
