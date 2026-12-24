@@ -83,17 +83,22 @@ let sessionWatchTimer = null;
 function startSessionWatch(viewId) {
     if (sessionWatchTimer) return;
     const visible = () => !$(viewId).classList.contains('hidden');
-    const kicked = async () => {
+    const kicked = async (why) => {
         if (!visible() || window.__loggingOut) return;
         clearInterval(sessionWatchTimer);
-        try { sessionStorage.setItem('kickedMsg', '1'); } catch (_) {}
+        try { sessionStorage.setItem('kickedMsg', why || '1'); } catch (_) {}
         try { await db.auth.signOut({ scope: 'local' }); } catch (_) {}
         location.reload();
     };
     const check = async () => {
         if (!visible() || window.__loggingOut) return;
         const { data, error } = await db.rpc('my_session_alive');
-        if (!error) { if (data === false) kicked(); return; }
+        if (!error) {
+            if (data === false) return kicked();
+            const { data: fresh, error: fe } = await db.rpc('scan_session_fresh');      // 7 ساعات من أول دخول
+            if (!fe && fresh === false) kicked('expired');
+            return;
+        }
         // الدالة مش موجودة (step20 ما اتنفذش) أو مشكلة شبكة: نتأكد من الجلسة نفسها
         const { error: uErr } = await db.auth.getUser();
         if (uErr && uErr.name !== 'AuthRetryableFetchError' && [400, 401, 403].includes(uErr.status)) kicked();
@@ -105,8 +110,9 @@ function startSessionWatch(viewId) {
     db.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') kicked(); });
 }
 if (sessionStorage.getItem('kickedMsg')) {
+    const why = sessionStorage.getItem('kickedMsg');
     sessionStorage.removeItem('kickedMsg');
-    loginError('اتسجّل خروجك لأن حسابك اتفتح من جهاز تاني.');
+    loginError(why === 'expired' ? 'انتهت جلسة المسح (7 ساعات). ادخل من جديد.' : 'اتسجّل خروجك لأن حسابك اتفتح من جهاز تاني.');
 }
 
 
@@ -135,6 +141,9 @@ async function boot() {
         await db.auth.signOut();
         return loginError('تعذر إكمال التحقق بخطوتين. حاول تدخل تاني.');
     }
+    // جلسة المسح 7 ساعات من أول دخول (السيرفر كمان بيرفض المسح بعدها)
+    { const { data: fresh, error: fe } = await db.rpc('scan_session_fresh');
+      if (!fe && fresh === false) { await db.auth.signOut(); return loginError('انتهت جلسة المسح (7 ساعات). ادخل من جديد.'); } }
     const { data: mustChange, error: mcErr } = await db.rpc('my_must_change_password');
     if (mcErr) console.error('my_must_change_password error (step14 اتنفذ؟):', mcErr);     // كلمة سر مؤقتة؟
     if (mustChange === true) await forcePasswordChange();
