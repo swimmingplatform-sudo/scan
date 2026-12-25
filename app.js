@@ -127,7 +127,7 @@ async function boot() {
         if (mail.endsWith('@students.swimacademy-app.com')) return loginError('ده حساب طالب. ادخل بإيميل الموظف.');
         return loginError('هذا الحساب غير مسجّل كموظف.');
     }
-    if (!SCAN_ROLES.includes(staff.role)) {
+    if (!SCAN_ROLES.includes(staff.role) && staff.role !== 'coach') {      // المدرب بيدخل بس لو اتدّاله صلاحية المسح (بتتفحص بعد التحقق بخطوتين)
         await db.auth.signOut();
         return loginError('الحساب ده مش مصرّح له بالدخول لموقع المسح.');
     }
@@ -141,6 +141,10 @@ async function boot() {
         await db.auth.signOut();
         return loginError('تعذر إكمال التحقق بخطوتين. حاول تدخل تاني.');
     }
+    // صلاحية المسح (step28): الافتراضي حسب الرتبة، والمؤسس يقدر يمنعها أو يديها لأي حد. لو الدالة مش موجودة نرجع للرتبة.
+    { const { data: pm, error: pe } = await db.rpc('my_permissions');
+      const allowed = (!pe && pm) ? pm.scan !== 'deny' : SCAN_ROLES.includes(staff.role);
+      if (!allowed) { await db.auth.signOut(); return loginError('الحساب ده مش مصرّح له بالمسح.'); } }
     // جلسة المسح 7 ساعات من أول دخول (السيرفر كمان بيرفض المسح بعدها)
     { const { data: fresh, error: fe } = await db.rpc('scan_session_fresh');
       if (!fe && fresh === false) { await db.auth.signOut(); return loginError('انتهت جلسة المسح (7 ساعات). ادخل من جديد.'); } }
