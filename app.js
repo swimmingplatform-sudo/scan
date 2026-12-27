@@ -56,7 +56,7 @@ const INPUT = 'w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.
 const PHOTO_BUCKET = 'student-photos';
 const photoPath = id => `${id}/photo.jpg`;
 const DAY_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const slotsText = slots => (slots || []).map(s => `${DAY_AR[s.day]} ${s.time}`).join(' • ') || 'بدون مواعيد';
+const slotsText = slots => (slots || []).map(s => `${DAY_AR[s.day]} ${s.end ? `من ${s.time} إلى ${s.end}` : s.time}`).join(' • ') || 'بدون مواعيد';
 const ROLE_AR = { founder: 'مؤسس', deputy: 'نائب', general_supervisor: 'مشرف عام', coach: 'مدرب', receptionist: 'استقبال' };
 const SCAN_ROLES = ['receptionist', 'general_supervisor', 'deputy', 'founder'];
 
