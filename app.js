@@ -203,6 +203,7 @@ function forcePasswordChange() {
             e.preventDefault();
             err.classList.add('hidden');
             if (p1.value.length < 10) { err.textContent = 'كلمة السر لازم تكون 10 حروف على الأقل.'; return err.classList.remove('hidden'); }
+        if (!/[a-z]/.test(p1.value) || !/[A-Z]/.test(p1.value) || !/[0-9]/.test(p1.value) || !/[^A-Za-z0-9]/.test(p1.value)) { err.textContent = 'كلمة السر لازم يكون فيها حرف كبير وحرف صغير ورقم ورمز.'; return err.classList.remove('hidden'); }
             if (p1.value !== p2.value) { err.textContent = 'الكلمتين مش متطابقتين.'; return err.classList.remove('hidden'); }
             go.disabled = true;
             const { error } = await db.auth.updateUser({ password: p1.value });
@@ -221,3 +222,49 @@ function forcePasswordChange() {
         p1.focus();
     });
 }
+
+// عين إظهار كلمة السر لأي خانة بتظهر بعد تحميل الصفحة كمان
+(() => {
+    const add = () => document.querySelectorAll('input[type="password"]').forEach(input => {
+        if (input.dataset.eye || input.parentElement.querySelector(':scope > button[aria-label*="كلمة السر"]')) return;
+        input.dataset.eye = '1';
+        const wrap = document.createElement('div');
+        wrap.style.position = 'relative';
+        input.before(wrap);
+        wrap.append(input);
+        if (input.classList.contains('mb-4')) { input.classList.remove('mb-4'); wrap.style.marginBottom = '1rem'; }
+        input.style.paddingLeft = '3rem';
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: '👁' });
+        b.setAttribute('aria-label', 'إظهار أو إخفاء كلمة السر');
+        b.style.cssText = 'position:absolute;left:0;top:0;bottom:0;padding:0 .9rem;';
+        b.onclick = () => { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁'; };
+        wrap.append(b);
+    });
+    const start = () => { add(); new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start)); else start();
+})();
+
+// قايمة شروط كلمة السر الجديدة، بتتعلّم وإنت بتكتب
+(() => {
+    const RULES = [['حرف كبير (A-Z)', /[A-Z]/], ['حرف صغير (a-z)', /[a-z]/], ['رقم', /[0-9]/], ['رمز زي @ # !', /[^A-Za-z0-9]/]];
+    const add = () => document.querySelectorAll('input[autocomplete="new-password"], #sPass').forEach(input => {
+        const scope = input.closest('form') || document.body;
+        if (input.id === 'confirmPassword' || scope.querySelector('[data-pwlist]')) return;
+        const min = input.minLength > 0 ? input.minLength : 8;
+        const list = document.createElement('ul');
+        list.dataset.pwlist = '1';
+        list.style.cssText = 'font-size:.8rem;margin:.4rem 0 .8rem;line-height:1.7';
+        const items = [[`${min} حروف على الأقل`, { test: v => v.length >= min }], ...RULES];
+        const paint = () => list.replaceChildren(...items.map(([t, r]) => {
+            const li = document.createElement('li'), ok = r.test(input.value);
+            li.textContent = (ok ? '✅ ' : '▫️ ') + t;
+            li.style.color = ok ? '#4ade80' : '#94a3b8';
+            return li;
+        }));
+        input.addEventListener('input', paint);
+        paint();
+        (input.parentElement.querySelector(':scope > button') ? input.parentElement : input).after(list);
+    });
+    const start = () => { add(); new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 50)); else setTimeout(start, 50);
+})();
