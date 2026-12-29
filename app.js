@@ -32,20 +32,41 @@ function addPortalLink() {
 const TURNSTILE_SITE_KEY = '0x4AAAAAAGzxig4APOxq5cPK';
 const CAPTCHA_ON = !!TURNSTILE_SITE_KEY;
 let captchaWidget = null;
+
 function initCaptcha(id) {
     const box = document.getElementById(id);
     if (!box || !CAPTCHA_ON) return;
     const render = () => {
         if (!window.turnstile || captchaWidget !== null) return;
         captchaWidget = window.turnstile.render(box, {
-            sitekey: TURNSTILE_SITE_KEY, theme: 'dark', language: 'ar',
-            size: window.innerWidth < 400 ? 'compact' : 'flexible',
+            sitekey: TURNSTILE_SITE_KEY, theme: 'dark', language: 'ar', size: 'flexible',
+            callback: () => {},
+            'expired-callback': () => {},
+            'error-callback': () => {},
         });
     };
-    if (window.turnstile) render(); else window.addEventListener('load', render);
+    if (window.turnstile) { render(); return; }
+    window.addEventListener('load', render);
+    const t = setInterval(() => { if (window.turnstile) { clearInterval(t); render(); } }, 300);
+    setTimeout(() => clearInterval(t), 20000);
 }
-const captchaTokenOrNull = () => (CAPTCHA_ON && captchaWidget !== null && window.turnstile) ? (window.turnstile.getResponse(captchaWidget) || null) : null;
-const resetCaptcha = () => { if (captchaWidget !== null && window.turnstile) window.turnstile.reset(captchaWidget); };   // التوكن بيتستخدم مرة واحدة
+
+const captchaToken = () => (CAPTCHA_ON && captchaWidget !== null && window.turnstile)
+    ? (window.turnstile.getResponse(captchaWidget) || null) : null;
+
+async function waitForCaptchaToken(ms = 15000) {
+    if (!CAPTCHA_ON) return null;
+    for (let w = 0; w <= ms; w += 200) {
+        const t = captchaToken();
+        if (t) return t;
+        await new Promise(r => setTimeout(r, 200));
+    }
+    return null;
+}
+
+const resetCaptcha = () => {
+    if (captchaWidget !== null && window.turnstile) window.turnstile.reset(captchaWidget);
+};
 const isCaptchaError = e => /captcha/i.test((e && (e.message || e.code)) || '');
 const CAPTCHA_MSG = 'فشل التحقق الأمني. حدّث الصفحة وحاول تاني.';
 
@@ -63,8 +84,8 @@ const SCAN_ROLES = ['receptionist', 'general_supervisor', 'deputy', 'founder'];
 // ---------- الدخول ----------
 $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const captchaToken = captchaTokenOrNull();
-    if (CAPTCHA_ON && !captchaToken) return loginError('أكمل التحقق الأمني الأول.');
+    const captchaToken = await waitForCaptchaToken();
+    if (CAPTCHA_ON && !captchaToken) return loginError('التحقق الأمني لسه بيحمّل. استنى ثانيتين وجرب تاني.');
     const btn = e.target.querySelector('button'); btn.disabled = true;
     const { error } = await db.auth.signInWithPassword({ email: toLoginEmail($('email').value), password: $('password').value, options: { captchaToken } });
     btn.disabled = false;

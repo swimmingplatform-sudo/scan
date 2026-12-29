@@ -53,3 +53,5 @@ h1, h2, h3 { font-family: 'Reem Kufi', 'Cairo', sans-serif; letter-spacing: 0; }
   animation: scanline 2.2s ease-in-out infinite alternate; }
 @keyframes scanline { to { top: 86%; } }
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
+
+#captchaBox { width: 100%; max-width: 320px; }
