@@ -280,8 +280,8 @@ function renderScanned(token, s) {
             const warn = markedAny && !g.marked ? '\nتنبيه: الطالب مسجّل حضوره النهاردة في مجموعة تانية، وده هيخصم حصة تانية.' : '';
             if (!confirm(`تسجيل حضور ${s.name} في "${g.name}"؟\nهتتخصم حصة، ومينفعش تتلغي من هنا.${warn}`)) return;
             card.querySelectorAll('button').forEach(x => { x.disabled = true; });
-            const { data: res, error } = await db.rpc('staff_scan_mark', { p_secret: token, p_group_id: g.id });
-            if (error) { console.error('scan mark error:', error); return showScanProblem(scanErr(error)); }
+            const { data: res, error } = await attendanceRpc('staff_scan_mark', { p_secret: token, p_group_id: g.id });
+            if (error) { console.error('scan mark error:', error); return showScanProblem(error.dayMsg || scanErr(error)); }
             if (res === 'invalid_token') return showScanProblem(SCAN_ERR.invalid_token);
             showScanDone(s, g, res === 'marked');
         };
@@ -308,4 +308,17 @@ function showScanDone(s, g, fresh) {
     again.onclick = scanAgain;
     box.append(again);
     scanUI.result.replaceChildren(box);
+}
+
+// لو النهارده مش يوم المجموعة: رسالة واضحة، والمؤسس بس يقدر يسجلها حصة تعويضية.
+async function attendanceRpc(fn, args) {
+    let res = await db.rpc(fn, args);
+    const m = String((res.error && res.error.message) || '').match(/wrong_day:(.*)/);
+    if (!m) return res;
+    const msg = `مجموعة الطالب يوم ${m[1]} — النهاردة مش يوم حصته`;
+    const { data: role } = await db.rpc('my_staff_role');
+    if (role === 'founder' && confirm(msg + '.\nتسجلها حصة تعويضية؟')) return db.rpc(fn, { ...args, p_makeup: true });
+    if (role !== 'founder') alert(msg);
+    res.error.dayMsg = msg;
+    return res;
 }
